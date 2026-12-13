@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casentino as a strategy map</title>
+<meta name="claude:search" content="An interactive hex map of the Casentino valley in Tuscany in the style of a Civilization or 4X strategy game, built from real public data. Browse 12 comuni with yields, districts and wonders, switch 31 map lenses, turn 3D town models, ask advisors, and play population from 1861 to 2026. Dark slate interface with orange and green accents.">
+<meta name="description" content="The real Casentino valley in Tuscany, drawn like a Civilization-style map: hex terrain, 12 comuni with yields, lenses and wonders, all from public data.">
+<meta name="theme-color" content="#131e24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e2702b' d='M32 2l26 15v30L32 62 6 47V17z'/%3E%3Cpath fill='%232f6b4f' d='M12 44l14-22 8 13 5-7 13 16-20 11z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="map" role="img" aria-label="Hex map of the Casentino valley. Use search or the Advisors to reach the same data as text."></canvas>
+<header id="top">
+  <button id="brand" aria-label="Casentino: reset the view"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#e2702b" d="M32 2l26 15v30L32 62 6 47V17z"/><path fill="#2f6b4f" d="M12 44l14-22 8 13 5-7 13 16-20 11z"/></svg><span>Casentino</span></button>
+  <div id="yields" aria-label="Yields of the whole valley"></div>
+  <div id="search" role="search"><input id="q" type="search" placeholder="Search places and lenses" aria-label="Search places and lenses" autocomplete="off" spellcheck="false"><div id="ql" class="card" role="listbox" hidden></div></div>
+  <nav><button id="btn-council" class="btn" aria-pressed="false">Advisors</button><button id="btn-pedia" class="btn">Almanac</button><button id="btn-help" class="btn sq" aria-label="Help">?</button></nav>
+</header>
+<aside id="panel" aria-label="Details" hidden></aside>
+<div id="legend" class="card" hidden></div>
+<div id="picker" class="card" hidden></div>
+<div id="layers" class="card" hidden></div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Show the whole valley">⌂</button></div>
+<footer id="dock">
+  <div id="time" class="card"><button id="play" aria-label="Play 1861 to 2026">▶</button><b id="yearlab">2026</b><input id="year" type="range" min="1861" max="2026" value="2026" aria-label="Year shown for population"></div>
+  <div id="lensbar" class="card"><button id="btn-layers" aria-expanded="false">Layers</button><div id="quick"></div><button id="btn-picker" class="all" aria-expanded="false">All lenses</button></div>
+</footer>
+<canvas id="minimap" class="card" width="300" height="352" aria-hidden="true"></canvas>
+<button id="credit" data-ped="Sources">Data © OpenStreetMap contributors, ISTAT and others</button>
+<div id="tip" role="status" hidden></div>
+<div id="modal" hidden><div id="modal-in" role="dialog" aria-modal="true" aria-label="Almanac"></div></div>
+<section id="cityview" role="dialog" aria-modal="true" aria-label="City View" hidden>
+  <canvas id="city-canvas" role="img" aria-label="Model of the town built from real building outlines"></canvas>
+  <div id="city-head"><p class="eyebrow">City View</p><h2 id="city-title"></h2><p id="city-sub"></p><div id="city-facts"></div></div>
+  <button id="city-close" class="btn">Back to the map</button>
+  <div id="city-tools" class="card"><button id="city-prev">‹ Previous</button><button id="city-l" aria-label="Turn left">↺</button><button id="city-r" aria-label="Turn right">↻</button><button id="city-out" aria-label="Zoom out">−</button><button id="city-in" aria-label="Zoom in">+</button><button id="city-next">Next ›</button></div>
+  <p id="city-note">Building outlines and roads © OpenStreetMap contributors. Heights are estimated where not mapped, and slopes are drawn steeper than they are.</p>
+</section>
+<div id="loading">Surveying the valley…</div>
+<script src="data/map.js"></script><script src="data/comuni.js"></script><script src="data/cities.js"></script><script src="data/relief.js"></script>
+<script src="js/base.js"></script><script src="js/map.js"></script><script src="js/city.js"></script><script src="js/ui.js"></script>
+</body>
+</html>
