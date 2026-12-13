@@ -103,7 +103,7 @@ const View = (() => {
     const t = performance.now(), k = st.k, km = k * 1000, l = st.lens && lensBy[st.lens], line = line_;
     land(); g.lineCap = g.lineJoin = 'round'; g.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx(0), dpr * ty(0));
     if (st.hot != null && st.hot !== st.sel) { g.fillStyle = 'rgba(255,240,200,.18)'; g.fill(P.border[st.hot]); line(P.border[st.hot], '#fff3cf', 2.500); }
-    if (st.hover >= 0 && M.com[st.hover] >= 0) { const p = new Path2D(); hexTo(p, st.hover); line(p, '#fff8df', 2.200); }
+    if (st.hover >= 0 && M.com[st.hover] >= 0) { const p = new Path2D(); hexTo(p, st.hover); line(p, '#fff8df', 2.200); if (M.w * k < 16) { const r = new Path2D(); r.arc(cx[st.hover], cy[st.hover], 11 / k, 0, 7); line(r, '#fff8df', 2.200); } }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (l && l.level === 'pts') for (const [x, y, m, , , inn] of M.quakes.slice().reverse()) { if (!inn) continue; const r = (1.200 + (m - 2) ** 1.500 * 6) * clamp(km / 18, .8, 2.200) + 1; g.beginPath(); g.arc(tx(x), ty(y), r, 0, 7); g.fillStyle = 'rgba(224,96,85,.45)'; g.fill(); g.strokeStyle = '#ffd9cf'; g.lineWidth = 1; g.stroke(); }
@@ -152,8 +152,8 @@ const View = (() => {
   function fly(x, y, k) { cancelAnimationFrame(raf); const a = { ...st }, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 650; const step = t => { const u = clamp((t - t0) / D, 0, 1), e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; st.x = a.x + (x - a.x) * e; st.y = a.y + (y - a.y) * e; st.k = a.k * (k / a.k) ** e; change(); if (u < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
   function zoom(f, px = W / 2, py = H / 2) { cancelAnimationFrame(raf); const X = ux(px), Y = uy(py); st.k = clamp(st.k * f, minK(), .6); st.x += X - ux(px); st.y += Y - uy(py); change(); }
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), e.clientX, e.clientY); }, { passive: false });
-  const ptr = new Map(); let moved = 0;
-  cv.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
+  const ptr = new Map(); let moved = 0, multi_ = false;
+  cv.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); multi_ = ptr.size > 1; if (!multi_) moved = 0; });
   const at = (x, y) => hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
   cv.addEventListener('pointermove', e => {
     const p = ptr.get(e.pointerId);
@@ -165,8 +165,9 @@ const View = (() => {
     }
     const h = at(e.clientX, e.clientY), i = pick(e.clientX, e.clientY); if (i !== st.hover) { st.hover = i; dirty = true; } cv.style.cursor = h || (i >= 0 && M.com[i] >= 0) ? 'pointer' : 'grab'; onHover({ i, hit: h, x: e.clientX, y: e.clientY });
   });
-  const up = e => { const had = ptr.delete(e.pointerId); if (had && moved < 6 && e.type === 'pointerup') { const i = pick(e.clientX, e.clientY), h = at(e.clientX, e.clientY); onPick({ i, hit: h, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }); } };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { st.hover = -1; dirty = true; onHover(null); }); cv.addEventListener('dblclick', e => zoom(1.800, e.clientX, e.clientY));
+  const up = e => { const had = ptr.delete(e.pointerId), touch = e.pointerType === 'touch'; if (had && !multi_ && moved < (touch ? 12 : 6) && e.type === 'pointerup') { const i = pick(e.clientX, e.clientY), h = at(e.clientX, e.clientY); if (touch) { st.hover = i; dirty = true; } onPick({ i, hit: h, x: e.clientX, y: e.clientY, touch }); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return;      // a lifted finger keeps its tile
+    st.hover = -1; dirty = true; onHover(null); }); cv.addEventListener('dblclick', e => zoom(1.800, e.clientX, e.clientY));
   function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; dirty = true; }
   addEventListener('resize', () => { size(); change(); }); size();
   function frame() { if (dirty) draw(); requestAnimationFrame(frame); }

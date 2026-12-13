@@ -4,9 +4,9 @@ const st = View.st, panel = $('#panel'), tip = $('#tip');
 const note = s => `<p class="note">${s}</p>`;
 
 // ---------------------------------------------------------------- tooltip
-function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = clamp(x + 16 + w > innerWidth ? x - w - 14 : x + 16, 6, innerWidth - w - 6) + 'px'; tip.style.top = clamp(y + 16 + h > innerHeight ? y - h - 12 : y + 16, 6, innerHeight - h - 6) + 'px'; }
+function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false; tip.classList.remove('tap'); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = clamp(x + 16 + w > innerWidth ? x - w - 14 : x + 16, 6, innerWidth - w - 6) + 'px'; tip.style.top = clamp(y + 16 + h > innerHeight ? y - h - 12 : y + 16, 6, innerHeight - h - 6) + 'px'; }
 const hideTip = () => { tip.hidden = true; };
-document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); if (t) showTip(t.dataset.tip, e.clientX, e.clientY); else if (e.target.id !== 'map') hideTip(); });
+document.addEventListener('pointermove', e => { if (e.target.closest?.('#tip')) return; const t = e.target.closest?.('[data-tip]'); if (t) showTip(t.dataset.tip, e.clientX, e.clientY); else if (e.target.id !== 'map') hideTip(); });
 const row = (a, b) => `<div class="tr"><span>${a}</span><b>${b}</b></div>`;
 function tileTip(i) {
   const c = CITIES[M.com[i]]; if (!c) return null;
@@ -18,7 +18,7 @@ function tileTip(i) {
   const R = M.sites.filter(s => s.h === i); if (R.length) h += `<p class="sub">${R.slice(0, 5).map(s => esc(s.n || RES[s.k][0])).join(' · ')}${R.length > 5 ? ` and ${R.length - 5} more` : ''}</p>`;
   return h;
 }
-View.hover = o => {
+const hoverTip = o => {
   if (!o) return hideTip();
   const h = o.hit;
   if (h?.w_) return showTip(`<h4>${esc(h.w_.n)}</h4><p class="sub">Wonder · ${esc(CITIES[h.w_.c].n)}</p><p>${esc(h.w_.d)}</p>`, o.x, o.y);
@@ -26,7 +26,10 @@ View.hover = o => {
   if (h?.c != null) { const c = CITIES[h.c]; return showTip(`<h4>${esc(c.n)}</h4><p class="sub">${st.year < 2026 ? `${nf(View.popAt(c, st.year))} residents in ${st.year}` : `${nf(c.pop)} residents`} · open the comune</p><div class="ytip">${YIELDS.slice(1).map(y => `<span>${ico(y[0], y[0])}${y[3](c.y[y[0]])}</span>`).join('')}</div>`, o.x, o.y); }
   const t = tileTip(o.i); t ? showTip(t, o.x, o.y) : hideTip();
 };
-View.pick = o => { if (o.hit?.c != null) return openCity(o.hit.c); if (o.touch && o.i >= 0) { const t = tileTip(o.i); if (t) showTip(t, o.x, o.y); } if (M.com[o.i] >= 0 && !o.touch) openCity(M.com[o.i], false); };
+View.hover = hoverTip;
+// a tap selects the tile, or the icon on it, and offers its comune
+function tapTip(o) { hoverTip(o); const c = CITIES[M.com[o.i]]; if (tip.hidden || !c) return; const html = tip.innerHTML + `<button class="btn" data-c="${c.i}">Open ${esc(c.n)}</button>`; showTip(html, o.x, o.y); tip.classList.add('tap'); }
+View.pick = o => { if (o.hit?.c != null) return openCity(o.hit.c); if (o.touch) return tapTip(o); if (M.com[o.i] >= 0 && !o.touch) openCity(M.com[o.i], false); };
 
 // ---------------------------------------------------------------- charts (SVG, hover layer on every mark)
 const hot = (i, el) => { st.hot = i; View.redraw(); };
@@ -189,7 +192,7 @@ const PEDIA = {
   'Read with care': () => `<h2>Read with care</h2><ul><li><b>Population per tile is an estimate.</b> Census sections are exact, but people are placed inside them by the footprint of mapped homes.</li><li><b>Temperature and rain are modelled</b> from 25 ERA5 points. Temperature follows the height of the tile; rain is smoothed.</li><li><b>Lenses with one value per comune</b> colour the whole comune, even where nobody lives.</li><li><b>Years differ</b> between sources. Each chart names its own.</li><li><b>Church, castle and spring counts</b> reflect what volunteers have mapped.</li><li><b>Between censuses</b> the timeline draws a straight line.</li><li><b>One census figure was read by eye:</b> the scan's text layer gives Montemignaio 1,161 residents in 1911, while the printed page says 1,761.</li><li><b>Wonder descriptions</b> were written for this map and are not taken from a dataset.</li></ul>`,
 };
 function pedia(k = 'About') { $('#modal').hidden = false; $('#modal-in').innerHTML = `<button class="x" data-mclose aria-label="Close">✕</button><nav>${Object.keys(PEDIA).map(p => `<button data-ped="${p}" ${p === k ? 'aria-current="page"' : ''}>${p}</button>`).join('')}</nav><article>${PEDIA[k]()}</article>`; $('#modal .x').focus(); }
-function help() { $('#modal').hidden = false; $('#modal-in').innerHTML = `<button class="x" data-mclose aria-label="Close">✕</button><article class="solo"><h2>How to play</h2><table class="tb">${[['Drag, scroll or pinch', 'Move and zoom'], ['Point at a tile', 'See what is really there'], ['Click a banner or any land', 'Open its comune'], ['L', 'Next lens'], ['T', 'Back to terrain'], ['A', 'Advisors'], ['E', 'Explorer'], ['/', 'Search'], ['+ and −', 'Zoom'], ['0', 'Whole valley'], ['Esc', 'Close']].map(a => `<tr><td><kbd>${a[0]}</kbd></td><td>${a[1]}</td></tr>`).join('')}</table><p>Use the slider at the bottom to watch the population change from 1861.</p></article>`; $('#modal .x').focus(); }
+function help() { $('#modal').hidden = false; $('#modal-in').innerHTML = `<button class="x" data-mclose aria-label="Close">✕</button><article class="solo"><h2>How to play</h2><table class="tb">${[['Drag, scroll or pinch', 'Move and zoom'], ['Point at a tile', 'See what is really there'], ['Tap a tile on a phone', 'Select it, then open its comune'], ['Click a banner or any land', 'Open its comune'], ['L', 'Next lens'], ['T', 'Back to terrain'], ['A', 'Advisors'], ['E', 'Explorer'], ['/', 'Search'], ['+ and −', 'Zoom'], ['0', 'Whole valley'], ['Esc', 'Close']].map(a => `<tr><td><kbd>${a[0]}</kbd></td><td>${a[1]}</td></tr>`).join('')}</table><p>Use the slider at the bottom to watch the population change from 1861.</p></article>`; $('#modal .x').focus(); }
 
 // ---------------------------------------------------------------- search
 const IDX = [...CITIES.map(c => ({ n: c.n, t: 'Comune', go: () => openCity(c.i) })), ...M.locs.map(l => ({ n: l.n, t: `Settlement, ${CITIES[l.c].n}`, go: () => View.fly(l.x, l.y, .11) })), ...M.wonders.map(w => ({ n: w.n, t: 'Wonder', go: () => View.fly(w.x, w.y, .1) })), ...M.sites.filter(s => s.n).map(s => ({ n: s.n, t: RES[s.k][0], go: () => View.fly(s.x, s.y, .12) })), ...LENS.map(l => ({ n: l.name, t: 'Lens', go: () => setLens(l.id) }))];
@@ -203,6 +206,7 @@ q.oninput = search; q.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 
 // ---------------------------------------------------------------- wiring
 const pop = (id, on) => { for (const p of ['picker', 'layers']) { const s = p === id && (on ?? $('#' + p).hidden); $('#' + p).hidden = !s; $('#btn-' + p).setAttribute('aria-expanded', s); } };
 document.addEventListener('click', e => {
+  if (!e.target.closest('#map,#tip')) hideTip();
   const t = e.target.closest('button,tr,circle,[data-lens]'); if (!e.target.closest('#picker,#layers,#btn-picker,#btn-layers')) pop(null); if (!e.target.closest('#search')) ql.hidden = true;
   if (e.target.id === 'modal') $('#modal').hidden = true; if (!t) return; const d = t.dataset;
   if (d.lens != null) { setLens(d.lens || null); pop(null); } else if ('close' in d) closePanel(); else if ('mclose' in d) $('#modal').hidden = true;

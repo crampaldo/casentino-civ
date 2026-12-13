@@ -80,3 +80,5 @@ svg.line, svg.scat { width: 100%; display: block; } .grid { stroke: #2c3a42; } .
 #city-head, #city-note { background: rgba(14, 22, 25, .82); border-radius: 8px; padding: 10px 14px; text-shadow: none; } #city-head { top: 14px; left: 14px; } #city-note { right: 14px; bottom: 14px; }
 #credit { position: fixed; left: 176px; bottom: 10px; z-index: 7; font-size: 11px; color: #b9bfb6; text-shadow: 0 1px 3px #000; } #credit:hover { text-decoration: underline; } body.open #credit { left: 432px; }
 @media (max-width: 1000px) { #credit { left: 12px; bottom: auto; top: 58px; } body.open #credit { display: none; } } @media (max-width: 759px) { #credit { top: 94px; } }
+#tip.tap { pointer-events: auto; } #tip .btn { width: 100%; min-height: 44px; margin-top: 10px; }
+@media (max-width: 1000px) { #credit { background: rgba(16, 25, 29, .8); padding: 1px 6px; border-radius: 4px; } }
